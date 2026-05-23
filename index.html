@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Geografi X - Latihan Interaktif | Litosfer & Dinamika Planet</title>
+    <!-- Import library canvas confetti untuk efek kembang api -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Poppins', 'Roboto', sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #0b3b3f 0%, #1b5e3f 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+        }
+
+        /* overlay untuk efek boom (ledakan) */
+        .boom-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            animation: fadeOut 0.7s ease forwards;
+        }
+
+        .boom-text {
+            font-size: 4rem;
+            font-weight: 900;
+            color: #ff6600;
+            text-shadow: 0 0 20px red, 0 0 30px darkorange;
+            background: radial-gradient(circle, rgba(0,0,0,0.6), transparent);
+            padding: 20px 40px;
+            border-radius: 100px;
+            transform: scale(0.8);
+            animation: boomShake 0.3s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+        }
+
+        @keyframes boomShake {
+            0% { transform: scale(0.5) translateY(0); opacity: 0; }
+            30% { transform: scale(1.2) translateX(-8px) rotate(2deg); }
+            60% { transform: scale(1.1) translateX(6px) rotate(-2deg); }
+            100% { transform: scale(1) translateY(-20px); opacity: 1; }
+        }
+
+        @keyframes fadeOut {
+            0% { background: rgba(0,0,0,0); backdrop-filter: blur(0px);}
+            30% { background: rgba(0,0,0,0.2); backdrop-filter: blur(3px);}
+            100% { background: rgba(0,0,0,0); backdrop-filter: blur(0px); visibility: hidden; opacity: 0;}
+        }
+
+        /* Container utama */
+        .quiz-app {
+            max-width: 950px;
+            width: 100%;
+            background: rgba(255, 248, 225, 0.97);
+            border-radius: 56px;
+            box-shadow: 0 30px 45px rgba(0, 0, 0, 0.3), inset 0 1px 2px rgba(255,255,255,0.6);
+            overflow: hidden;
+            transition: all 0.2s;
+            backdrop-filter: blur(2px);
+        }
+
+        /* Header & Biodata Section */
+        .header-bio {
+            background: #1e3b2c;
+            padding: 1rem 2rem;
+            color: #f9e7c2;
+            text-align: center;
+            border-bottom: 5px solid #ffb347;
+        }
+
+        .header-bio h1 {
+            font-size: 1.8rem;
+            letter-spacing: -0.5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .bio-form {
+            background: #fff6e8;
+            padding: 1.2rem 2rem;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            justify-content: space-between;
+            border-bottom: 1px solid #e0cfb0;
+        }
+
+        .bio-field {
+            flex: 1;
+            min-width: 160px;
+        }
+
+        .bio-field label {
+            font-weight: 700;
+            color: #2d5f3e;
+            display: block;
+            font-size: 0.8rem;
+            margin-bottom: 5px;
+        }
+
+        .bio-field input {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 40px;
+            border: 1px solid #ccb98c;
+            background: white;
+            font-weight: 500;
+            outline: none;
+            transition: 0.2s;
+        }
+
+        .bio-field input:focus {
+            border-color: #ff9f4a;
+            box-shadow: 0 0 0 3px rgba(255, 159, 74, 0.3);
+        }
+
+        /* Statistik */
+        .quiz-stats {
+            display: flex;
+            justify-content: space-between;
+            background: #f2e5cf;
+            padding: 12px 28px;
+            flex-wrap: wrap;
+            gap: 10px;
+            font-weight: bold;
+            color: #2c472e;
+        }
+
+        .badge {
+            background: #1e3b2c;
+            color: #ffeaac;
+            padding: 6px 18px;
+            border-radius: 30px;
+            font-size: 0.85rem;
+        }
+
+        .badge span {
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: #ffcd7e;
+            margin-right: 5px;
+        }
+
+        /* Area soal */
+        .question-panel {
+            padding: 2rem 2rem 1rem 2rem;
+        }
+
+        .soal-text {
+            background: #fef4e3;
+            border-radius: 32px;
+            padding: 20px 25px;
+            font-size: 1.45rem;
+            font-weight: 600;
+            color: #2a4b2f;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            border-left: 12px solid #ff914d;
+            margin-bottom: 28px;
+            line-height: 1.4;
+        }
+
+        .options-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+
+        .opt-card {
+            background: white;
+            border: 2px solid #e2d5bd;
+            border-radius: 80px;
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+
+        .opt-card:hover {
+            background: #fff0df;
+            border-color: #ff914d;
+            transform: scale(0.99);
+        }
+
+        .opt-card input {
+            margin-right: 18px;
+            width: 20px;
+            height: 20px;
+            accent-color: #ff914d;
+            cursor: pointer;
+        }
+
+        .opt-card label {
+            flex: 1;
+            cursor: pointer;
+            font-size: 1rem;
+            color: #2e3b2c;
+        }
+
+        .feedback-area {
+            background: #e9f3e6;
+            border-radius: 28px;
+            padding: 14px 20px;
+            margin: 15px 0 20px;
+            border-left: 7px solid #6c9e6b;
+            font-size: 0.95rem;
+        }
+
+        .feedback-correct {
+            background: #dbffdd;
+            border-left-color: #2e7d32;
+            color: #1f5420;
+        }
+
+        .feedback-wrong {
+            background: #ffe3dd;
+            border-left-color: #d9534f;
+            color: #a12622;
+        }
+
+        .action-group {
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+
+        button {
+            background: #ff914d;
+            border: none;
+            padding: 12px 28px;
+            border-radius: 40px;
+            font-weight: bold;
+            font-size: 1rem;
+            color: white;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        button:hover {
+            background: #e67e2e;
+            transform: translateY(-2px);
+        }
+
+        .reset-btn {
+            background: #567d5c;
+        }
+
+        .reset-btn:hover {
+            background: #3d5c42;
+        }
+
+        /* Hasil akhir */
+        .result-screen {
+            text-align: center;
+            padding: 2.2rem;
+            background: #fcf5e6;
+            margin: 20px;
+            border-radius: 48px;
+        }
+
+        .result-screen h2 {
+            font-size: 2rem;
+            color: #1f4f2d;
+        }
+
+        .final-score {
+            font-size: 2.8rem;
+            font-weight: 800;
+            background: #ff914d;
+            display: inline-block;
+            padding: 10px 35px;
+            border-radius: 60px;
+            color: white;
+            margin: 15px 0;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        footer {
+            font-size: 0.7rem;
+            text-align: center;
+            padding: 15px;
+            background: #e7dbbb;
+            color: #5f5b40;
+        }
+    </style>
+</head>
+<body>
+
+<div class="quiz-app" id="quizApp">
+    <div class="header-bio">
+        <h1>🌏 GeoQuest X - Dinamika Litosfer 🌋</h1>
+        <p style="font-size: 0.9rem; margin-top: 5px;">Latihan Soal Interaktif | Kelas X</p>
+    </div>
+    
+    <!-- Form biodata siswa -->
+    <div id="biodataSection" class="bio-form">
+        <div class="bio-field">
+            <label>📛 Nama Lengkap</label>
+            <input type="text" id="studentName" placeholder="cth: Aisyah Putri" autocomplete="off">
+        </div>
+        <div class="bio-field">
+            <label>🏫 Kelas</label>
+            <input type="text" id="studentClass" placeholder="cth: X-1 / X Geografi" autocomplete="off">
+        </div>
+        <div class="bio-field">
+            <label>🔢 No. Absen</label>
+            <input type="number" id="studentAbsen" placeholder="cth: 12" autocomplete="off">
+        </div>
+        <div class="bio-field" style="flex:0.5; min-width:100px;">
+            <button id="startQuizBtn" style="background: #2c6e3c; margin-top: 22px; width: 100%; justify-content: center;">🚀 Mulai Latihan</button>
+        </div>
+    </div>
+
+    <!-- Area konten kuis (awal tersembunyi) -->
+    <div id="quizContent" class="hidden">
+        <div class="quiz-stats">
+            <div class="badge">📖 Soal: <span id="currentQ">1</span> / <span id="totalQ">5</span></div>
+            <div class="badge">⭐ Skor: <span id="scoreDisplay">0</span> poin</div>
+            <div class="badge">✅ Terjawab: <span id="answeredCount">0</span> / <span id="totalQ2">5</span></div>
+            <div class="badge">👤 <span id="studentBioDisplay">-</span></div>
+        </div>
+
+        <div class="question-panel">
+            <div class="soal-text" id="questionText">Memuat soal...</div>
+            <div class="options-grid" id="optionsContainer"></div>
+            <div id="feedbackArea" class="feedback-area hidden"></div>
+            <div class="action-group">
+                <button id="resetQuizBtn" class="reset-btn">🔄 Ulang Kuis</button>
+                <button id="nextQuestionBtn">➡️ Soal Berikutnya</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="resultScreen" class="result-screen hidden">
+        <h2>🏆 Hasil Evaluasi Geografi 🏆</h2>
+        <div class="final-score" id="finalScoreSpan">0/5</div>
+        <p id="congratsMsg" style="font-size: 1.2rem; margin: 12px 0;">Terima kasih sudah berlatih!</p>
+        <button id="restartWholeBtn">✨ Kerjakan Ulang ✨</button>
+    </div>
+    <footer>🌋 Efek spesial: 💥 LEDAKAN (jawaban salah) 🎆 KEMBANG API (jawaban benar) | Materi: Tenaga Endogen & Eksogen, Litosfer</footer>
+</div>
+
+<script>
+    // ================= DATA SOAL GEOGRAFI KELAS X ===================
+    const questions = [
+        {
+            text: "Tenaga geologi yang berasal dari dalam bumi yang menyebabkan pergerakan lempeng, lipatan, patahan, serta vulkanisme disebut ...",
+            options: ["Tenaga Eksogen", "Tenaga Endogen", "Tenaga Surya", "Tenaga Gravitasi", "Tenaga Tektonik Sekunder"],
+            correct: 1,  // indeks 1 = Tenaga Endogen
+            explanation: "✅ Tenaga Endogen: bersumber dari dalam bumi (tektonisme, vulkanisme, seisme). Membentuk pegunungan, palung laut, dan gunung api."
+        },
+        {
+            text: "Proses pelapukan batuan yang disebabkan oleh perubahan suhu secara drastis (siang panas, malam dingin) sehingga batuan retak, disebut ...",
+            options: ["Pelapukan Kimiawi", "Pelapukan Organik", "Pelapukan Fisika (Insolasi)", "Korosi", "Erosi Glasial"],
+            correct: 2,
+            explanation: "💎 Pelapukan Fisika: proses disintegrasi batuan akibat siklus pembekuan-pencairan atau ekspansi kontraksi termal."
+        },
+        {
+            text: "Perhatikan fenomena berikut: <br>1) Terbentuknya tanggul alam <br>2) Terjadinya gempa bumi tektonik <br>3) Pergerakan konveksi mantel <br>4) Pengendapan material di dataran banjir <br> <br> Yang termasuk hasil dari tenaga endogen terdapat pada nomor ...",
+            options: ["1 dan 2", "2 dan 3", "3 dan 4", "1 dan 4", "2 dan 4"],
+            correct: 1, // 2 dan 3 (gempa bumi tektonik & konveksi mantel)
+            explanation: "🌋 Tenaga endogen: gempa tektonik (2) dan konveksi mantel (3) sebagai penggerak lempeng. (1) & (4) adalah eksogen/sedimentasi."
+        },
+        {
+            text: "Lapisan litosfer yang tersusun atas batuan beku, sedimen, dan metamorf yang membentuk benua dan samudra merupakan ...",
+            options: ["Inti Bumi", "Mantel Atas", "Kerak Bumi", "Astenosfer", "Lapisan Barisfer"],
+            correct: 2,
+            explanation: "🌍 Kerak Bumi: lapisan terluar litosfer, terbagi menjadi kerak benua dan samudra, tempat aktivitas kehidupan."
+        },
+        {
+            text: "Tsunami yang terjadi akibat gempa dasar laut merupakan salah satu dampak dari proses geologi yang termasuk dalam kategori ...",
+            options: ["Vulkanisme (letusan gunung laut)", "Tektonisme (pergerakan lempeng)", "Erosi marin", "Pelapukan Biologi", "Sedimentasi delta"],
+            correct: 1,
+            explanation: "🌊 Gempa tektonik dasar laut (megathrust) menyebabkan dislokasi vertikal massa air → tsunami. Ini termasuk tenaga endogen tektonisme."
+        }
+    ];
+
+    // State aplikasi
+    let currentQIndex = 0;          // 0-based
+    let userAnswers = new Array(questions.length).fill(null);   // menyimpan index jawaban yang dipilih
+    let score = 0;
+    let quizStarted = false;         // apakah sudah mengisi biodata dan start
+    let studentData = { name: "", kelas: "", absen: "" };
+
+    // DOM Elements
+    const biodataSection = document.getElementById('biodataSection');
+    const quizContentDiv = document.getElementById('quizContent');
+    const resultScreenDiv = document.getElementById('resultScreen');
+    const startBtn = document.getElementById('startQuizBtn');
+    const nextBtn = document.getElementById('nextQuestionBtn');
+    const resetQuizBtn = document.getElementById('resetQuizBtn');
+    const restartWholeBtn = document.getElementById('restartWholeBtn');
+    const studentNameInp = document.getElementById('studentName');
+    const studentClassInp = document.getElementById('studentClass');
+    const studentAbsenInp = document.getElementById('studentAbsen');
+    const studentBioDisplaySpan = document.getElementById('studentBioDisplay');
+    const questionTextSpan = document.getElementById('questionText');
+    const optionsContainer = document.getElementById('optionsContainer');
+    const feedbackArea = document.getElementById('feedbackArea');
+    const currentQSpan = document.getElementById('currentQ');
+    const totalQSpan = document.getElementById('totalQ');
+    const totalQSpan2 = document.getElementById('totalQ2');
+    const scoreDisplaySpan = document.getElementById('scoreDisplay');
+    const answeredCountSpan = document.getElementById('answeredCount');
+    const finalScoreSpan = document.getElementById('finalScoreSpan');
+    const congratsMsg = document.getElementById('congratsMsg');
+
+    // Helper function: update statistik UI
+    function updateStatsUI() {
+        const total = questions.length;
+        totalQSpan.innerText = total;
+        totalQSpan2.innerText = total;
+        currentQSpan.innerText = currentQIndex + 1;
+        scoreDisplaySpan.innerText = score;
+        const answeredTotal = userAnswers.filter(ans => ans !== null).length;
+        answeredCountSpan.innerText = answeredTotal;
+        // biodata mini
+        if (studentData.name) {
+            studentBioDisplaySpan.innerText = `${studentData.name} | ${studentData.kelas} | No.${studentData.absen}`;
+        } else {
+            studentBioDisplaySpan.innerText = "Siswa Hebat";
+        }
+    }
+
+    // Recalculate score berdasarkan userAnswers
+    function recalcScore() {
+        let newScore = 0;
+        for (let i = 0; i < questions.length; i++) {
+            if (userAnswers[i] !== null && userAnswers[i] === questions[i].correct) {
+                newScore++;
+            }
+        }
+        score = newScore;
+        if (quizStarted) scoreDisplaySpan.innerText = score;
+    }
+
+    // Efek KEMBANG API (jawaban benar) - meriah 
+    function triggerConfetti() {
+        canvasConfetti({ particleCount: 150, spread: 80, origin: { y: 0.6 }, startVelocity: 20, colors: ['#2ecc71', '#f1c40f', '#e67e22', '#2c3e50'] });
+        canvasConfetti({ particleCount: 80, spread: 120, origin: { y: 0.4, x: 0.3 }, startVelocity: 25 });
+        canvasConfetti({ particleCount: 80, spread: 120, origin: { y: 0.5, x: 0.7 }, startVelocity: 25 });
+        // tambahan kembang api multi burst
+        setTimeout(() => {
+            canvasConfetti({ particleCount: 300, spread: 100, origin: { y: 0.5 }, decay: 0.9 });
+        }, 150);
+    }
+
+    // Efek LEDAKAN (boom) untuk jawaban salah
+    function triggerBoom() {
+        // membuat overlay ledakan dinamis
+        const overlay = document.createElement('div');
+        overlay.className = 'boom-overlay';
+        const boomDiv = document.createElement('div');
+        boomDiv.className = 'boom-text';
+        boomDiv.innerHTML = '💥 BOOM! 💥';
+        overlay.appendChild(boomDiv);
+        document.body.appendChild(overlay);
+        // konfeti gelap efek percikan "ledakan" kecil berwarna merah/oranye
+        canvasConfetti({ particleCount: 60, spread: 70, origin: { y: 0.7 }, startVelocity: 25, colors: ['#ff4500', '#ff8c00', '#b22222'] });
+        canvasConfetti({ particleCount: 40, spread: 100, origin: { y: 0.6, x: 0.2 }, startVelocity: 15, colors: ['#d63031', '#e17055'] });
+        canvasConfetti({ particleCount: 40, spread: 100, origin: { y: 0.6, x: 0.8 }, startVelocity: 15, colors: ['#d63031', '#e17055'] });
+        // hapus overlay setelah animasi
+        setTimeout(() => {
+            overlay.remove();
+        }, 750);
+    }
+
+    // Menampilkan feedback untuk soal saat ini (berdasarkan jawaban yang tersimpan)
+    function displayCurrentFeedback() {
+        const currentAns = userAnswers[currentQIndex];
+        if (currentAns === null) {
+            feedbackArea.classList.add('hidden');
+            feedbackArea.innerHTML = '';
+            return;
+        }
+        const q = questions[currentQIndex];
+        const isCorrect = (currentAns === q.correct);
+        const correctAnswerText = q.options[q.correct];
+        const userChoiceText = q.options[currentAns];
+        let feedbackHtml = '';
+        if (isCorrect) {
+            feedbackHtml = `🎉 <strong>Benar sekali!</strong> ${q.explanation}`;
+            feedbackArea.className = 'feedback-area feedback-correct';
+        } else {
+            feedbackHtml = `😵 <strong>Kurang tepat!</strong> Jawaban Anda: "${userChoiceText}". Jawaban benar: "${correctAnswerText}".<br>📘 ${q.explanation}`;
+            feedbackArea.className = 'feedback-area feedback-wrong';
+        }
+        feedbackArea.innerHTML = feedbackHtml;
+        feedbackArea.classList.remove('hidden');
+    }
+
+    // event ketika user memilih option (radio)
+    function attachRadioEvents() {
+        const radioInputs = document.querySelectorAll('input[name="quizOption"]');
+        radioInputs.forEach(radio => {
+            radio.removeEventListener('change', handleRadioChange);
+            radio.addEventListener('change', handleRadioChange);
+        });
+    }
+
+    function handleRadioChange(e) {
+        const selectedVal = parseInt(e.target.value);
+        const prevAnswer = userAnswers[currentQIndex];
+        // update jawaban
+        userAnswers[currentQIndex] = selectedVal;
+        // hitung ulang score keseluruhan
+        recalcScore();
+        // tampilkan feedback baru
+        displayCurrentFeedback();
+        updateStatsUI();
+        
+        // === efek animasi berdasarkan benar/salah ===
+        const isNowCorrect = (selectedVal === questions[currentQIndex].correct);
+        // hanya trigger efek jika jawaban berubah? biar tidak double trigger tapi user bisa ganti opsi.
+        // trigger efek setiap kali user memilih (menyenangkan)
+        if (isNowCorrect) {
+            triggerConfetti();   // kembang api meriah
+        } else {
+            triggerBoom();       // ledakan dramatis
+        }
+    }
+
+    // render soal saat ini
+    function renderCurrentQuestion() {
+        const q = questions[currentQIndex];
+        questionTextSpan.innerHTML = q.text;
+        let optionsHtml = '';
+        q.options.forEach((opt, idx) => {
+            const isChecked = (userAnswers[currentQIndex] === idx);
+            optionsHtml += `
+                <div class="opt-card">
+                    <input type="radio" name="quizOption" id="opt_${idx}" value="${idx}" ${isChecked ? 'checked' : ''}>
+                    <label for="opt_${idx}">${opt}</label>
+                </div>
+            `;
+        });
+        optionsContainer.innerHTML = optionsHtml;
+        attachRadioEvents();
+        // tampilkan feedback jika sudah ada jawaban
+        if (userAnswers[currentQIndex] !== null) {
+            displayCurrentFeedback();
+        } else {
+            feedbackArea.classList.add('hidden');
+        }
+    }
+
+    // Pindah ke soal berikutnya atau selesai
+    function goToNextQuestion() {
+        // periksa apakah sudah menjawab soal ini
+        if (userAnswers[currentQIndex] === null) {
+            // Tampilkan feedback peringatan sementara
+            feedbackArea.classList.remove('hidden');
+            feedbackArea.className = 'feedback-area feedback-wrong';
+            feedbackArea.innerHTML = '⚠️ Silakan pilih jawaban terlebih dahulu sebelum lanjut! ⚠️';
+            setTimeout(() => {
+                if (userAnswers[currentQIndex] === null && feedbackArea.innerHTML.includes('Silakan pilih')) {
+                    // jika masih belum menjawab, biarkan peringatan hilang setelah user pilih nanti
+                }
+            }, 1800);
+            return;
+        }
+        
+        if (currentQIndex + 1 < questions.length) {
+            currentQIndex++;
+            renderCurrentQuestion();
+            updateStatsUI();
+            // scroll smooth
+            document.querySelector('.question-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else {
+            // kuis selesai -> tampilkan hasil akhir
+            finishQuiz();
+        }
+    }
+
+    function finishQuiz() {
+        recalcScore(); // update skor final
+        quizContentDiv.classList.add('hidden');
+        resultScreenDiv.classList.remove('hidden');
+        finalScoreSpan.innerText = `${score} / ${questions.length}`;
+        let message = `Halo ${studentData.name || "Siswa"} (${studentData.kelas || "kelas X"}, No. ${studentData.absen || "-"}), `;
+        if (score === questions.length) {
+            message += "🎉 Selamat! Nilai sempurna! Kamu layak jadi ahli geografi 🌟";
+        } else if (score >= 3) {
+            message += "✨ Bagus! Pelajari soal yang salah untuk pemahaman lebih mantap ✨";
+        } else {
+            message += "📚 Tetap semangat! Cermati penjelasan dan ulangi kuis untuk hasil lebih baik! 💪";
+        }
+        congratsMsg.innerHTML = message;
+    }
+
+    // Fungsi reset full (kembali ke biodata)
+    function fullReset() {
+        // reset state
+        currentQIndex = 0;
+        userAnswers = new Array(questions.length).fill(null);
+        score = 0;
+        quizStarted = false;
+        studentData = { name: "", kelas: "", absen: "" };
+        // reset input biodata
+        studentNameInp.value = '';
+        studentClassInp.value = '';
+        studentAbsenInp.value = '';
+        // tampilkan biodata section, sembunyikan kuis dan hasil
+        biodataSection.classList.remove('hidden');
+        quizContentDiv.classList.add('hidden');
+        resultScreenDiv.classList.add('hidden');
+        // reset stat display
+        if (scoreDisplaySpan) scoreDisplaySpan.innerText = "0";
+    }
+
+    // Memulai kuis setelah biodata valid
+    function startQuiz() {
+        const name = studentNameInp.value.trim();
+        const kelas = studentClassInp.value.trim();
+        const absen = studentAbsenInp.value.trim();
+        if (name === "" || kelas === "" || absen === "") {
+            alert("📝 Mohon isi Nama, Kelas, dan Nomor Absen terlebih dahulu!");
+            return;
+        }
+        if (isNaN(parseInt(absen))) {
+            alert("🔢 Nomor absen harus berupa angka!");
+            return;
+        }
+        studentData = { name: name, kelas: kelas, absen: absen };
+        // reset progres
+        currentQIndex = 0;
+        userAnswers = new Array(questions.length).fill(null);
+        score = 0;
+        quizStarted = true;
+        
+        // update tampilan
+        biodataSection.classList.add('hidden');
+        quizContentDiv.classList.remove('hidden');
+        resultScreenDiv.classList.add('hidden');
+        
+        renderCurrentQuestion();
+        updateStatsUI();
+    }
+
+    // reset quiz dalam mode yang sama (tanpa logout biodata) -> hanya reset jawaban dan score
+    function resetQuizOnly() {
+        if (!quizStarted) return;
+        currentQIndex = 0;
+        userAnswers = new Array(questions.length).fill(null);
+        score = 0;
+        recalcScore();
+        renderCurrentQuestion();
+        updateStatsUI();
+        // hapus feedback
+        feedbackArea.classList.add('hidden');
+        // optional efek
+    }
+
+    // Event Listeners
+    startBtn.addEventListener('click', startQuiz);
+    nextBtn.addEventListener('click', goToNextQuestion);
+    resetQuizBtn.addEventListener('click', resetQuizOnly);
+    restartWholeBtn.addEventListener('click', fullReset);
+    
+    // inisialisasi tampilan
+    function init() {
+        fullReset(); // memastikan awal biodata
+    }
+    init();
+</script>
+</body>
+</html>
